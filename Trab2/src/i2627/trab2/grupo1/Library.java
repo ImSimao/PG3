@@ -281,4 +281,15 @@ public class Library {
                 () -> new PriorityQueue<>(Comparator.comparingInt(Book::year).reversed())
         );
     }
+
+
+    /**
+     * Aplica um Consumer a cada entrada do catálogo da biblioteca.
+     * @param action O Consumer a aplicar a cada CatalogEntry.
+     */
+    public void forEachCatalogEntry(Consumer<CatalogEntry> action) {
+        // Grupo2: Todo by students
+    }
+
+
 }
