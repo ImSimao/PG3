@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -95,6 +96,13 @@ public class LibraryIO {
      * 2. Quantidade de cópias desse livro.
      * Uma expressão regular que permite concretizar este objetivo é: ",(?=\\d+$)". Procure esclarecer o significado desta
      * expressão regular na documentação da classe Pattern.
+     *
+     * , é a vírgula que separa o livro da quantidade.
+     * (?=...) é uma verificação à frente. Confirma o que vem a seguir, mas não o retira da linha. Por isso o split parte nessa vírgula e os dígitos ficam na segunda parte.
+     * \d+ significa um ou mais dígitos.
+     * $ significa o fim da linha. Depois desses dígitos não pode vir mais nada.
+     *
+     *
      * A implementação deste método deve utilizar o método parse da classe Book para criar um objeto Book a partir
      * da primeira componente da linha do ficheiro de texto.
      * Uma linha inválida é registada e o processamento continua. A adição de livros com códigos ISBN já existentes
@@ -166,7 +174,15 @@ public class LibraryIO {
      */
     public static <K, V extends Collection<Book>, R> void exportGroup(
             Map<K,V> booksMap, Supplier<? extends Collection<R>> supplier, Function<Book, R> mapper, BiConsumer<R, K> consumer) {
-        // Grupo2: ToDo by students
+        for (Map.Entry<K, V> entry : booksMap.entrySet()) {
+            Collection<R> group = supplier.get();
+            for (Book book : entry.getValue()) {
+                group.add(mapper.apply(book));
+            }
+            for (R value : group) {
+                consumer.accept(value, entry.getKey());
+            }
+        }
     }
 
     /**
@@ -183,7 +199,14 @@ public class LibraryIO {
      * @throws IOException Se ocorrer um erro na criação do ficheiro.
      */
     public static void exportTitlesByGenre(Library library, String filename) throws IOException {
-        // Grupo2: ToDo by students
+        try (BufferedWriter writer = Files.newBufferedWriter(Path.of(filename), StandardCharsets.UTF_8)) {
+            exportGroup(
+                    library.groupBooksByGenre(),
+                    () -> new TreeSet<>(String.CASE_INSENSITIVE_ORDER),
+                    Book::title,
+                    (title, genre) -> writeLine(writer, genre + "," + title)
+            );
+        }
     }
 
     /**
@@ -200,6 +223,14 @@ public class LibraryIO {
      * @throws IOException Se ocorrer um erro na criação do ficheiro.
      */
     public static void exportTitlesByAuthor(Library library, String filename) throws IOException {
-        // Grupo2: ToDo by students
+        try (BufferedWriter writer = Files.newBufferedWriter(Path.of(filename), StandardCharsets.UTF_8)) {
+            writeLine(writer, "author,title");
+            exportGroup(
+                    library.groupBooksByAuthor(),
+                    () -> new TreeSet<>(String.CASE_INSENSITIVE_ORDER),
+                    Book::title,
+                    (title, author) -> writeLine(writer, csvField(author) + "," + title)
+            );
+        }
     }
 }
