@@ -2,10 +2,20 @@ package i2627.trab2.grupo2;
 
 import i2627.trab2.grupo1.*;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.io.*;
-import java.util.function.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class LibraryIO {
     /**
@@ -21,7 +31,10 @@ public class LibraryIO {
      * @throws IOException Se ocorrer um erro na criação do ficheiro.
      */
     public static void exportCatalogToFile(Library library, String filename) throws IOException {
-        // Grupo2: ToDo by students
+        try (BufferedWriter writer = Files.newBufferedWriter(Path.of(filename), StandardCharsets.UTF_8)) {
+            library.forEachCatalogEntry(entry ->
+                    writeLine(writer, entry.getBook().toString() + "," + entry.getQuantity()));
+        }
     }
 
     /**
@@ -37,7 +50,35 @@ public class LibraryIO {
      * @throws IOException Se ocorrer um erro na criação do ficheiro.
      */
     public static void exportCatalogToCSV(Library library, String filename) throws IOException {
-        // Grupo2: ToDo by students
+        try (BufferedWriter writer = Files.newBufferedWriter(Path.of(filename), StandardCharsets.UTF_8)) {
+            writeLine(writer, "title,author,year,editor,isbn,genre,quantity");
+            library.forEachCatalogEntry(entry -> {
+                Book book = entry.getBook();
+                writeLine(writer, csvField(book.title()) + ","
+                        + csvField(book.author()) + ","
+                        + book.year() + ","
+                        + csvField(book.editor()) + ","
+                        + book.isbn() + ","
+                        + book.genre() + ","
+                        + entry.getQuantity());
+            });
+        }
+    }
+
+    private static String csvField(String value) {
+        if (value.indexOf(',') >= 0) {
+            return "\"" + value + "\"";
+        }
+        return value;
+    }
+
+    private static void writeLine(BufferedWriter writer, String line) {
+        try {
+            writer.write(line);
+            writer.newLine();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     public record ImportError(int lineNumber, String lineContent, String errorMessage) {};
@@ -70,8 +111,43 @@ public class LibraryIO {
      * @throws IOException Se ocorrer um erro durante o processo de abertura e leitura do ficheiro.
      */
     public static ImportResult importCatalogFromFile(Library library, String filename) throws IOException {
-        // Grupo2: ToDo by students
-        return null;
+        List<ImportError> errors = new ArrayList<>();
+        int importedEntries = 0;
+        int importedCopies = 0;
+        int lineNumber = 0;
+        try (BufferedReader reader = Files.newBufferedReader(Path.of(filename), StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                String[] parts = line.split(",(?=\\d+$)", -1);
+                if (parts.length != 2) {
+                    errors.add(new ImportError(lineNumber, line, "Invalid catalog entry format"));
+                    continue;
+                }
+                int quantity;
+                try {
+                    quantity = Integer.parseInt(parts[1]);
+                } catch (NumberFormatException e) {
+                    errors.add(new ImportError(lineNumber, line, "Invalid catalog entry format"));
+                    continue;
+                }
+                if (quantity <= 0) {
+                    errors.add(new ImportError(lineNumber, line, "Invalid catalog entry format"));
+                    continue;
+                }
+                Book book;
+                try {
+                    book = Book.parse(parts[0]);
+                } catch (IllegalArgumentException e) {
+                    errors.add(new ImportError(lineNumber, line, e.getMessage()));
+                    continue;
+                }
+                library.addBook(book, quantity);
+                importedEntries++;
+                importedCopies += quantity;
+            }
+        }
+        return new ImportResult(importedEntries, importedCopies, errors);
     }
 
     /**
