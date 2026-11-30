@@ -10,8 +10,11 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -182,8 +185,36 @@ class LibraryIOTest {
     @Test
     void exportTitlesByGenre() {
         library.addAllBooks(books[0], books[17], books[34], books[1], books[2], books[15], books[16], books[35], books[36]);
-        assertDoesNotThrow( () -> LibraryIO.exportTitlesByGenre(library, "test_titles_by_genre.txt") );
-        // Grupo2: ToDo by students
+        assertDoesNotThrow(() -> LibraryIO.exportTitlesByGenre(library, "test_titles_by_genre.txt"));
+        List<String> lines = assertDoesNotThrow(() -> Files.readAllLines(java.nio.file.Paths.get("test_titles_by_genre.txt")));
+
+        Map<String, List<String>> titlesByGenre = new LinkedHashMap<>();
+        String previousGenre = null;
+        for (String line : lines) {
+            int comma = line.indexOf(',');
+            assertTrue(comma > 0);
+            String genre = line.substring(0, comma);
+            String title = line.substring(comma + 1);
+            if (previousGenre != null && !previousGenre.equals(genre)) {
+                assertFalse(titlesByGenre.containsKey(genre));
+            }
+            previousGenre = genre;
+            titlesByGenre.computeIfAbsent(genre, key -> new ArrayList<>()).add(title);
+        }
+
+        Map<String, List<String>> expected = Map.of(
+                "FICTION", List.of("Ensaio sobre a Cegueira", "Memorial do Convento"),
+                "SCIENCE", List.of("Cosmos", "O Gene Egoísta"),
+                "POETRY", List.of("Livro Sexto", "Os Lusíadas"),
+                "CHILDREN", List.of("O Monstro das Cores")
+        );
+        assertEquals(expected.keySet(), titlesByGenre.keySet());
+        titlesByGenre.forEach((genre, titles) -> {
+            List<String> sorted = new ArrayList<>(titles);
+            sorted.sort(String.CASE_INSENSITIVE_ORDER);
+            assertEquals(sorted, titles);
+            assertEquals(expected.get(genre), titles);
+        });
         deleteFile("test_titles_by_genre.txt");
     }
 
