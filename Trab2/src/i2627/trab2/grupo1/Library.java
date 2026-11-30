@@ -1,6 +1,7 @@
 package i2627.trab2.grupo1;
 
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -289,7 +290,7 @@ public class Library {
      * @param action O Consumer a aplicar a cada CatalogEntry.
      */
     public void forEachCatalogEntry(Consumer<CatalogEntry> action) {
-        // Grupo2: Todo by students
+        catalog.values().forEach(action);
     }
 
 
