@@ -179,8 +179,8 @@ public class Library {
      * Retorna lista de todos os livros disponíveis na biblioteca, independentemente da categoria.
      */
     public List<Book> listAllBooks() {
-        // Patri: os parâmetros de uma expressão lambda que não são usados na expressão lambda devem ser expressos pelo caractere _
-        return listBooks(_ -> true);
+        // Java 17 reserves underscore, so use a named lambda parameter.
+        return listBooks(entry -> true);
     }
 
     /**
